@@ -20,6 +20,12 @@ struct AppIDEditView : View {
                 } label: {
                     Text("Add Increased Memory Limit")
                 }
+
+                Button {
+                    Task { await addExtendedVirtualAddressing() }
+                } label: {
+                    Text("Add Extended Virtual Addressing")
+                }
             }
             
             Section {
@@ -42,6 +48,16 @@ struct AppIDEditView : View {
     func addIncreasedMemoryLimit() async {
         do {
             try await viewModel.addIncreasedMemory()
+        } catch {
+            errorInfo = error.localizedDescription
+            errorShow = true
+        }
+
+    }
+
+    func addExtendedVirtualAddressing() async {
+        do {
+            try await viewModel.addExtendedVirtualAddressing()
         } catch {
             errorInfo = error.localizedDescription
             errorShow = true

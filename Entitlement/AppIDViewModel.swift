@@ -7,6 +7,20 @@
 import SwiftUI
 import StosSign
 
+enum AppleCapability: String {
+    case increasedMemoryLimit = "INCREASED_MEMORY_LIMIT"
+    case extendedVirtualAddressing = "EXTENDED_VIRTUAL_ADDRESSING"
+
+    var displayName: String {
+        switch self {
+        case .increasedMemoryLimit:
+            return "Increased Memory Limit"
+        case .extendedVirtualAddressing:
+            return "Extended Virtual Addressing"
+        }
+    }
+}
+
 class AppIDModel : ObservableObject, Hashable {
     static func == (lhs: AppIDModel, rhs: AppIDModel) -> Bool {
         return lhs === rhs
@@ -26,6 +40,14 @@ class AppIDModel : ObservableObject, Hashable {
     }
     
     func addIncreasedMemory() async throws {
+        try await addCapability(.increasedMemoryLimit)
+    }
+
+    func addExtendedVirtualAddressing() async throws {
+        try await addCapability(.extendedVirtualAddressing)
+    }
+
+    private func addCapability(_ capability: AppleCapability) async throws {
         guard let team = DataManager.shared.model.team, let session = DataManager.shared.model.session else {
             throw "Please Login First"
         }
@@ -54,12 +76,12 @@ class AppIDModel : ObservableObject, Hashable {
         var request = URLRequest(url: URL(string: "https://developerservices2.apple.com/services/v1/bundleIds/\(appID.identifier)")!)
         request.httpMethod = "PATCH"
         request.allHTTPHeaderFields = httpHeaders
-        request.httpBody = "{\"data\":{\"relationships\":{\"bundleIdCapabilities\":{\"data\":[{\"relationships\":{\"capability\":{\"data\":{\"id\":\"INCREASED_MEMORY_LIMIT\",\"type\":\"capabilities\"}}},\"type\":\"bundleIdCapabilities\",\"attributes\":{\"settings\":[],\"enabled\":true}}]}},\"id\":\"\(appID.identifier)\",\"attributes\":{\"hasExclusiveManagedCapabilities\":false,\"teamId\":\"\(team.identifier)\",\"bundleType\":\"bundle\",\"identifier\":\"\(appID.bundleIdentifier)\",\"seedId\":\"\(team.identifier)\",\"name\":\"\(appID.name)\"},\"type\":\"bundleIds\"}}".data(using: .utf8)
+        request.httpBody = "{\"data\":{\"relationships\":{\"bundleIdCapabilities\":{\"data\":[{\"relationships\":{\"capability\":{\"data\":{\"id\":\"\(capability.rawValue)\",\"type\":\"capabilities\"}}},\"type\":\"bundleIdCapabilities\",\"attributes\":{\"settings\":[],\"enabled\":true}}]}},\"id\":\"\(appID.identifier)\",\"attributes\":{\"hasExclusiveManagedCapabilities\":false,\"teamId\":\"\(team.identifier)\",\"bundleType\":\"bundle\",\"identifier\":\"\(appID.bundleIdentifier)\",\"seedId\":\"\(team.identifier)\",\"name\":\"\(appID.name)\"},\"type\":\"bundleIds\"}}".data(using: .utf8)
         
         let (data, _) = try await URLSession.shared.data(for: request)
         
         await MainActor.run {
-            result = String(data: data, encoding: .utf8) ?? "Unable to decode response."
+            result = "\(capability.displayName):\n\(String(data: data, encoding: .utf8) ?? "Unable to decode response.")"
         }
         
     }
